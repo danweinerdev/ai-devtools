@@ -69,9 +69,15 @@ jobs:
         if: runner.os == 'Linux' && (success() || failure())
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 
-      - name: go test (race detector)
+      # The -json run feeds this OS's expected-test list (tools/platform-tests):
+      # the step fails when any test fails, and when a test on the list was
+      # skipped or never built. The tool prints each package's result, build
+      # errors, and every failed test's output.
+      - name: go test (race detector, this OS's expected tests)
         if: success() || failure()
-        run: go test -race ./...
+        run: |
+          set -o pipefail
+          go test -race -json ./... | go run ./tools/platform-tests "$RUNNER_OS"
 
       # Offline only: the live suite (make test-opencode-e2e) calls real models
       # and never runs here; .github/workflows/live-e2e.yml runs it on demand,

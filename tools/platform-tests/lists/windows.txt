@@ -1,0 +1,67 @@
+# Tests that must run and pass on windows: every test built only for some
+# platforms, and the platform-neutral tests that prove this platform's code.
+# One "package TestName" per line, the package relative to the module root;
+# a subtest is "package TestName/sub". CI fails when one didn't run and pass
+# (go test -json ./... | go run ./tools/platform-tests windows).
+
+# Runner: start, kill, cwd, stdin, output, argv, resolution (internal/checks/run.go, proc_*.go)
+internal/checks TestPassAndFailByExitCode
+internal/checks TestCommandNotFound
+internal/checks TestUnstartableRecordsErr
+internal/checks TestTimeoutKillsGrandchildrenPromptly
+internal/checks TestCancelIsNotATimeout
+internal/checks TestRunsFromRoot
+internal/checks TestStdinIsClosed
+internal/checks TestCapturesStdoutAndStderr
+internal/checks TestOutputKeepsTheTail
+internal/checks TestRunAllContinuesAfterFailure
+internal/checks TestPassingCheckLeavesNoProcesses
+internal/checks TestQuotedOperatorsAndSpacesReachTheProgramAsOneArgument
+internal/checks TestArgvIsEmptyWhenNothingRan
+internal/checks TestDollarAndGlobReachTheProgramLiterally
+internal/checks TestUnquotedOperatorFailsWithoutStartingAnything
+internal/checks TestRelativeProgramPathIsResolvedAgainstRoot
+internal/checks TestArgvRecordsWhatRan
+internal/checks TestEnvironmentAssignmentFailsWithoutStartingAnything
+internal/checks TestArgvZeroIsTheResolvedProgramWhileTheProgramSeesItAsWritten
+internal/checks TestNotFoundNamesTheProgramARelativePathEntryWouldFind
+internal/checks TestUnterminatedQuoteFailsWithoutStartingAnything
+
+# Validation by the platform's quoting rule (internal/graph through checks.Words)
+internal/graph TestValidateRejectsShellOperatorChecks
+internal/graph TestValidateAcceptsQuotedOperatorChecks
+internal/graph TestValidateRejectsLeadingEnvironmentAssignment
+internal/graph TestValidateReadsAScriptCheckByCmdRulesOnWindows
+internal/graph TestValidateWindowsOnlyRefusals
+
+# Store: the file lock (lock_*.go) and the atomic replace (fs_*.go)
+internal/store TestLockExclusiveExcludesAndSharedCoexist
+internal/store TestLockKilledHolderReleases
+internal/store TestLockUpdateTimesOutWithClearError
+internal/store TestTxnMultiProcessWritesSerialise
+internal/store TestAtomicWriteReplaces
+internal/store TestAtomicFailedReplaceLeavesTargetIntact
+internal/store TestAtomicSweepRemovesOnlyAbandonedTemps
+
+# The aid binary on this platform: both clocks (clock*.go), checks' argv, hooks
+cmd/aid TestShippedBinaryIgnoresAIDNow
+cmd/aid TestGoldenEveryCommand
+cmd/aid TestCompleteTaskArgvShowsWhatRan
+cmd/aid TestCheckJSONArgv
+cmd/aid TestArgvNothingWhenTheProgramIsMissing
+cmd/aid TestGuardSmokeWiredHooks
+
+# Windows only: direct start, scripts and cmd.exe, PATHEXT, the suspended start (proc_windows.go)
+internal/checks TestScriptRunsThroughCmdWithItsArgumentsIntact
+internal/checks TestProgramResolvingToAScriptIsRefusedByCmdRules
+internal/checks TestDriveRelativeProgramIsRefused
+internal/checks TestCmdAsTheProgramRunsTheQuotedCommand
+internal/checks TestScriptGetsAQuotedCaretIntact
+internal/checks TestNotFoundSuggestsTheProgramInTheRoot
+internal/checks TestFailedResumeKillsTheProcessAndReportsNothingRan
+internal/checks TestProgramNamingAStreamFailsWithoutStartingAnything
+
+# Windows only: the replace retry (fs_windows.go), CTRL_BREAK as an interrupt
+internal/store TestAtomicReplaceRetriesWhileTheTargetIsHeldOpen
+internal/store TestAtomicReplaceGivesUpAfterTheRetryWindow
+cmd/aid TestInterruptStopsChecksOnWindows

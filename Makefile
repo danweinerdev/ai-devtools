@@ -22,10 +22,12 @@ lint:
 	@go run $(STATICCHECK) ./...
 
 # Go tooling: vet and unit tests (the plugin compiler, the aid tool, and its
-# Claude guardrail hooks, including a smoke run of the wired hooks.json).
+# Claude guardrail hooks, including a smoke run of the wired hooks.json). The
+# test run goes through tools/platform-tests, which fails when a test fails and
+# when a test on this OS's expected list was skipped or never built.
 test-go:
 	@go vet ./...
-	@go test ./...
+	@go test -json ./... | go run ./tools/platform-tests $$(go env GOOS)
 
 test: check
 

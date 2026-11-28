@@ -1,0 +1,59 @@
+# Tests that must run and pass on darwin: every test built only for some
+# platforms, and the platform-neutral tests that prove this platform's code.
+# One "package TestName" per line, the package relative to the module root;
+# a subtest is "package TestName/sub". CI fails when one didn't run and pass
+# (go test -json ./... | go run ./tools/platform-tests darwin).
+
+# Runner: start, kill, cwd, stdin, output, argv, resolution (internal/checks/run.go, proc_*.go)
+internal/checks TestPassAndFailByExitCode
+internal/checks TestCommandNotFound
+internal/checks TestUnstartableRecordsErr
+internal/checks TestTimeoutKillsGrandchildrenPromptly
+internal/checks TestCancelIsNotATimeout
+internal/checks TestRunsFromRoot
+internal/checks TestStdinIsClosed
+internal/checks TestCapturesStdoutAndStderr
+internal/checks TestOutputKeepsTheTail
+internal/checks TestRunAllContinuesAfterFailure
+internal/checks TestPassingCheckLeavesNoProcesses
+internal/checks TestQuotedOperatorsAndSpacesReachTheProgramAsOneArgument
+internal/checks TestArgvIsEmptyWhenNothingRan
+internal/checks TestDollarAndGlobReachTheProgramLiterally
+internal/checks TestUnquotedOperatorFailsWithoutStartingAnything
+internal/checks TestRelativeProgramPathIsResolvedAgainstRoot
+internal/checks TestArgvRecordsWhatRan
+internal/checks TestEnvironmentAssignmentFailsWithoutStartingAnything
+internal/checks TestArgvZeroIsTheResolvedProgramWhileTheProgramSeesItAsWritten
+internal/checks TestNotFoundNamesTheProgramARelativePathEntryWouldFind
+internal/checks TestUnterminatedQuoteFailsWithoutStartingAnything
+
+# Validation by the platform's quoting rule (internal/graph through checks.Words)
+internal/graph TestValidateRejectsShellOperatorChecks
+internal/graph TestValidateAcceptsQuotedOperatorChecks
+internal/graph TestValidateRejectsLeadingEnvironmentAssignment
+internal/graph TestValidateReadsAScriptCheckByCmdRulesOnWindows
+internal/graph TestValidateWindowsOnlyRefusals
+
+# Store: the file lock (lock_*.go) and the atomic replace (fs_*.go)
+internal/store TestLockExclusiveExcludesAndSharedCoexist
+internal/store TestLockKilledHolderReleases
+internal/store TestLockUpdateTimesOutWithClearError
+internal/store TestTxnMultiProcessWritesSerialise
+internal/store TestAtomicWriteReplaces
+internal/store TestAtomicFailedReplaceLeavesTargetIntact
+internal/store TestAtomicSweepRemovesOnlyAbandonedTemps
+
+# The aid binary on this platform: both clocks (clock*.go), checks' argv, hooks
+cmd/aid TestShippedBinaryIgnoresAIDNow
+cmd/aid TestGoldenEveryCommand
+cmd/aid TestCompleteTaskArgvShowsWhatRan
+cmd/aid TestCheckJSONArgv
+cmd/aid TestArgvNothingWhenTheProgramIsMissing
+cmd/aid TestGuardSmokeWiredHooks
+
+# Unix only
+internal/checks TestInvalidUTF8ReachesTheProgramUnchanged
+cmd/aid TestSignalStopsChecks
+
+# Unix other than Linux: no parent-death signal (deathsig_other.go)
+internal/checks TestDeathSignalIsANoOpOffLinux
