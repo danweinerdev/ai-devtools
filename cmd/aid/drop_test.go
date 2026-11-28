@@ -107,7 +107,7 @@ func TestDropLeavesBatchAndFinish(t *testing.T) {
 	r := newRepo(t)
 	r.ok("init", "Feature")
 	r.addTask("a")
-	r.ok("add-task", "--id", "broken", "--title", "t", "--footprint", "src/b.go", "--result", "r", "--check", "exit 1")
+	r.ok("add-task", "--id", "broken", "--title", "t", "--footprint", "src/b.go", "--result", "r", "--check", `sh -c "exit 1"`)
 	r.finishTask("a")
 	r.refused("check") // broken fails the batch
 	contains(t, r.refused("finish"), "broken (todo)")

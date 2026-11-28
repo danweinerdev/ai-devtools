@@ -4,8 +4,8 @@ The proof that the feature works is not the tests that were written; it is that 
 
 | Acceptance criterion | Task | Check |
 |---|---|---|
-| PRD › Make › "a task is `done` only when its checks pass" | `store` | `go test ./internal/store -run '^TestDoneRequiresPassingChecks$'` |
-| PRD › Make › "a check gets ten minutes" | `checks` | `go test ./cmd/aid -run '^TestCheckTimeout$'` |
+| PRD › Make › "a task is `done` only when its checks pass" | `store` | `go test ./internal/store -run "^TestDoneRequiresPassingChecks$"` |
+| PRD › Make › "a check gets ten minutes" | `checks` | `go test ./cmd/aid -run "^TestCheckTimeout$"` |
 
 Rules:
 

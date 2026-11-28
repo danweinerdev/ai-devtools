@@ -4,16 +4,29 @@ import (
 	"encoding/json"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
 
 // aidBin is the real binary, built once for the end-to-end tests.
 var aidBin string
 
 func TestMain(m *testing.M) {
+	// As a check's program: write the process ID to the file named, then
+	// sleep, catching interrupts so only aid's kill can end it early.
+	if len(os.Args) == 3 && os.Args[1] == "aid-test-sleep-pid" {
+		signal.Notify(make(chan os.Signal, 1), os.Interrupt)
+		if err := os.WriteFile(os.Args[2], []byte(strconv.Itoa(os.Getpid())), 0o644); err != nil {
+			os.Exit(2)
+		}
+		time.Sleep(2 * time.Minute)
+		os.Exit(0)
+	}
 	// A developer's AID_HOLDER would change every default-holder outcome;
 	// tests that want one set it on the child explicitly.
 	os.Unsetenv("AID_HOLDER")
@@ -138,11 +151,11 @@ func TestSkeletonFailingCheckKeepsTaskDoing(t *testing.T) {
 	r := newRepo(t)
 	r.ok("init", "Feature")
 	r.ok("add-task", "--id", "a", "--title", "t", "--footprint", "a.go", "--result", "r",
-		"--check", "true", "--check", "echo broken && exit 3")
+		"--check", "true", "--check", `sh -c "echo broken && exit 3"`)
 	r.ok("claim-task", "a", "--holder", "h")
 	errOut := r.refused("complete-task", "a", "--holder", "h")
 	contains(t, errOut, "stays in-progress")
-	contains(t, errOut, "FAIL  echo broken && exit 3")
+	contains(t, errOut, `FAIL  sh -c "echo broken && exit 3"`)
 	contains(t, errOut, "broken")
 
 	// --json carries the per-check results as structured detail.

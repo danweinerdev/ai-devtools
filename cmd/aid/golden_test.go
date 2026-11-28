@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"os"
 	"os/exec"
@@ -39,9 +40,13 @@ var durations = []*regexp.Regexp{
 	regexp.MustCompile(`\([0-9.]+s\)`),
 }
 
-// normalise removes what legitimately varies between runs: the temp
-// repository path and check durations.
+// normalise removes what legitimately varies between runs and machines: the
+// temp repository path, check durations, and where the checks' program, true,
+// is installed, which argv[0] of a check that ran records.
 func (r *repo) normalise(s string) string {
+	if enc, err := json.Marshal(resolvedProgram(r.t, "true")); err == nil {
+		s = strings.ReplaceAll(s, string(enc), `"$TRUE"`)
+	}
 	s = strings.ReplaceAll(s, r.dir, "$REPO")
 	s = durations[0].ReplaceAllString(s, `"seconds": 0`)
 	return durations[1].ReplaceAllString(s, "(Ns)")

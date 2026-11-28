@@ -6,6 +6,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/danweinerdev/ai-devtools/internal/checks"
 )
 
 // drivePattern is a Windows drive root: a letter and a colon, alone or before
@@ -48,6 +50,10 @@ func (g *Graph) Validate() []string {
 		for j, c := range t.Done.Checks {
 			if strings.TrimSpace(c) == "" {
 				add(at, "done.checks[%d] is empty", j)
+				continue
+			}
+			if _, err := checks.Words(c); err != nil {
+				add(at, "done.checks[%d]: %v", j, err)
 			}
 		}
 		if len(t.Footprint) == 0 {
