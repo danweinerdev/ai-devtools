@@ -3,7 +3,6 @@
 package checks
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,17 +12,7 @@ import (
 	"time"
 )
 
-// TestMain doubles as a helper process that runs one long check, so a test
-// can SIGKILL it mid-check.
-func TestMain(m *testing.M) {
-	if dir := os.Getenv("AID_CHECKS_HELPER_DIR"); dir != "" {
-		// The shell records its PID and execs sleep, so the PID is the check.
-		Run(context.Background(), dir, "echo $$ > pid; exec sleep 30", time.Minute)
-		os.Exit(0)
-	}
-	os.Exit(m.Run())
-}
-
+// The helper process this test starts is in main_test.go's TestMain.
 func TestSIGKILLedRunnerTakesItsCheckWithIt(t *testing.T) {
 	dir := t.TempDir()
 	helper := exec.Command(os.Args[0], "-test.run=^$")

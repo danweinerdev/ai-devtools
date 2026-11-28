@@ -48,7 +48,7 @@ func TestSignalStopsChecks(t *testing.T) {
 			pidfile := filepath.Join(t.TempDir(), "pid")
 			r.ok("init", "Feature")
 			r.ok("add-task", "--id", "t", "--title", "t", "--footprint", "a.go", "--result", "r",
-				"--check", "sleep 777 & echo $! > "+pidfile+"; wait")
+				"--check", "sh -c 'sleep 777 & echo $! > "+pidfile+"; wait'")
 			r.ok("claim-task", "t", "--holder", "h")
 
 			cmd := exec.Command(aidBin, c.args...)

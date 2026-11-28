@@ -2,6 +2,9 @@
   "checks": [
     {
       "command": "true",
+      "argv": [
+        "$TRUE"
+      ],
       "passed": true,
       "exitCode": 0,
       "seconds": 0

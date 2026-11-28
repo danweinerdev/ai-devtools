@@ -67,6 +67,45 @@ func TestEditUpdateTask(t *testing.T) {
 	contains(t, r.refused("update-task", "a", "--needs", "c"), "is done but needs `c`")
 }
 
+// A check is one program and its arguments: a shell operator outside quotes is
+// refused when the check is added or updated, and a refused write leaves the
+// graph untouched.
+func TestEditRefusesShellOperatorInCheck(t *testing.T) {
+	r := newRepo(t)
+	r.ok("init", "Feature")
+	addTask(r, "a")
+
+	refusal := r.refused("add-task", "--id", "b", "--title", "t", "--footprint", "b.go",
+		"--result", "r", "--check", "go test ./x && echo ok")
+	contains(t, refusal, `check "go test ./x && echo ok" has the shell operator "&&"`)
+	contains(t, refusal, "done.checks[0]")
+	if out := r.ok("show"); strings.Contains(out, "b\t") {
+		t.Fatalf("refused add-task left a task behind:\n%s", out)
+	}
+
+	contains(t, r.refused("update-task", "a", "--check", "go test ./x && echo ok", "--reason", "run both steps"),
+		`has the shell operator "&&"`)
+	contains(t, r.ok("show", "a"), "true") // the old check is still there
+
+	// Quoted, the operator is an argument of the one program the check runs.
+	out := r.ok("update-task", "a", "--check", `sh -c "go test ./x && echo ok"`, "--reason", "run both steps through sh")
+	contains(t, out, "updated a: check")
+	contains(t, r.ok("show", "a"), `sh -c "go test ./x && echo ok"`)
+}
+
+// A leading environment assignment needs a shell to apply it, so add-task
+// refuses the check, names the assignment, and adds nothing.
+func TestEditRefusesLeadingEnvironmentAssignmentInCheck(t *testing.T) {
+	r := newRepo(t)
+	r.ok("init", "Feature")
+	refusal := r.refused("add-task", "--id", "b", "--title", "t", "--footprint", "b.go",
+		"--result", "r", "--check", "CI=1 go test ./x")
+	contains(t, refusal, `done.checks[0]: check "CI=1 go test ./x" starts with the environment assignment CI=`)
+	if out := r.ok("show"); !strings.Contains(out, "no tasks") {
+		t.Fatalf("refused add-task left a task behind:\n%s", out)
+	}
+}
+
 // A live claim freezes the task: neither another holder nor the holder itself
 // can swap the checks for something weaker and then complete it.
 func TestEditUpdateTaskRefusedUnderALiveClaim(t *testing.T) {

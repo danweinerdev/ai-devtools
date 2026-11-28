@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/danweinerdev/ai-devtools/internal/checks"
@@ -17,13 +18,14 @@ func init() { commands = append(commands, completeCmd) }
 
 // checkView is one check's outcome as commands print it.
 type checkView struct {
-	Command  string  `json:"command"`
-	Passed   bool    `json:"passed"`
-	ExitCode int     `json:"exitCode"`
-	TimedOut bool    `json:"timedOut,omitempty"`
-	Error    string  `json:"error,omitempty"`
-	Output   string  `json:"output,omitempty"`
-	Seconds  float64 `json:"seconds"`
+	Command  string   `json:"command"`
+	Argv     []string `json:"argv"` // what ran; [] when nothing did
+	Passed   bool     `json:"passed"`
+	ExitCode int      `json:"exitCode"`
+	TimedOut bool     `json:"timedOut,omitempty"`
+	Error    string   `json:"error,omitempty"`
+	Output   string   `json:"output,omitempty"`
+	Seconds  float64  `json:"seconds"`
 }
 
 func checkViews(results []checks.Result) ([]checkView, bool) {
@@ -31,8 +33,8 @@ func checkViews(results []checks.Result) ([]checkView, bool) {
 	all := true
 	for _, r := range results {
 		all = all && r.Passed
-		v := checkView{Command: r.Command, Passed: r.Passed, ExitCode: r.ExitCode, TimedOut: r.TimedOut,
-			Error: r.Err, Seconds: math.Round(r.Duration.Seconds()*10) / 10}
+		v := checkView{Command: r.Command, Argv: append([]string{}, r.Argv...), Passed: r.Passed, ExitCode: r.ExitCode,
+			TimedOut: r.TimedOut, Error: r.Err, Seconds: math.Round(r.Duration.Seconds()*10) / 10}
 		if !r.Passed {
 			v.Output = r.Output // passing output is noise
 		}
@@ -49,6 +51,17 @@ func checkText(views []checkView) string {
 			mark = "FAIL"
 		}
 		fmt.Fprintf(&b, "  %s  %s (%.1fs)\n", mark, v.Command, v.Seconds)
+		// The words the program actually received, quoted, so a check that
+		// splits an argument differently than meant is visible here.
+		if len(v.Argv) == 0 {
+			b.WriteString("        ran: nothing\n")
+		} else {
+			quoted := make([]string, len(v.Argv))
+			for i, a := range v.Argv {
+				quoted[i] = strconv.Quote(a)
+			}
+			fmt.Fprintf(&b, "        ran: %s\n", strings.Join(quoted, " "))
+		}
 		if !v.Passed {
 			if v.Error != "" {
 				fmt.Fprintf(&b, "        %s\n", v.Error)

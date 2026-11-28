@@ -12,10 +12,11 @@ import (
 	"unicode/utf8"
 )
 
-func unixOnly(t *testing.T) {
+// unixOnly skips a test of behaviour only Unix has.
+func unixOnly(t *testing.T, why string) {
 	t.Helper()
 	if runtime.GOOS == "windows" {
-		t.Skip("uses a Unix shell")
+		t.Skip(why)
 	}
 }
 
@@ -25,90 +26,99 @@ func run(t *testing.T, command string, timeout time.Duration) Result {
 }
 
 func TestPassAndFailByExitCode(t *testing.T) {
-	if r := run(t, "exit 0", 0); !r.Passed || r.ExitCode != 0 || r.Err != "" {
+	if r := run(t, helper(t, "aid-exit 0"), 0); !r.Passed || r.ExitCode != 0 || r.Err != "" {
 		t.Fatalf("pass: %+v", r)
 	}
-	if r := run(t, "exit 3", 0); r.Passed || r.ExitCode != 3 || r.TimedOut {
+	if r := run(t, helper(t, "aid-exit 3"), 0); r.Passed || r.ExitCode != 3 || r.TimedOut {
 		t.Fatalf("fail: %+v", r)
 	}
 }
 
 func TestCommandNotFound(t *testing.T) {
-	unixOnly(t)
 	r := run(t, "aid-no-such-command-xyz", 0)
-	if r.Passed || r.ExitCode != 127 {
+	if r.Passed || r.ExitCode != -1 || !strings.Contains(r.Err, "aid-no-such-command-xyz") {
 		t.Fatalf("got %+v", r)
 	}
 }
 
 func TestUnstartableRecordsErr(t *testing.T) {
-	r := Run(context.Background(), filepath.Join(t.TempDir(), "missing"), "exit 0", 0)
-	if r.Passed || r.Err == "" || r.ExitCode != -1 {
+	r := Run(context.Background(), filepath.Join(t.TempDir(), "missing"), helper(t, "aid-exit 0"), 0)
+	// The start failed, so nothing ran and Argv must say nothing.
+	if r.Passed || r.Err == "" || r.ExitCode != -1 || len(r.Argv) != 0 {
 		t.Fatalf("got %+v", r)
 	}
 }
 
+// A timeout kills the check's whole tree promptly: the process group on Unix,
+// the Job Object on Windows. The grandchild shares the check's output, so if it
+// survived, Run would also wait on the open pipe.
 func TestTimeoutKillsGrandchildrenPromptly(t *testing.T) {
-	unixOnly(t)
 	dir := t.TempDir()
-	marker := filepath.Join(dir, "survived")
-	start := time.Now()
-	// The grandchild would write the marker after 1s if it survived the kill.
-	r := Run(context.Background(), dir, "(sleep 1; touch survived) & sleep 30 & wait", 200*time.Millisecond)
-	if elapsed := time.Since(start); elapsed > 3*time.Second {
+	started, marker := filepath.Join(dir, "started"), filepath.Join(dir, "survived")
+	const timeout, delay = 2 * time.Second, 3 * time.Second
+	begin := time.Now()
+	r := Run(context.Background(), dir, helper(t, "aid-grandchild "+quoted(started)+" "+quoted(marker)+" 3000"), timeout)
+	if elapsed := time.Since(begin); elapsed > timeout+3*time.Second {
 		t.Fatalf("Run took %s", elapsed)
 	}
 	if !r.TimedOut || r.Passed {
 		t.Fatalf("got %+v", r)
 	}
-	time.Sleep(1500 * time.Millisecond)
+	if _, err := os.Stat(started); err != nil {
+		t.Fatal("the grandchild never started, so this test would prove nothing")
+	}
+	// The grandchild writes the marker delay after it started, which was
+	// before the timeout; wait past that.
+	time.Sleep(time.Until(begin.Add(timeout + delay + time.Second)))
 	if _, err := os.Stat(marker); err == nil {
 		t.Fatal("a grandchild outlived the timeout")
 	}
 }
 
 func TestCancelIsNotATimeout(t *testing.T) {
-	unixOnly(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() { time.Sleep(100 * time.Millisecond); cancel() }()
-	r := Run(ctx, t.TempDir(), "sleep 30", 0)
+	r := Run(ctx, t.TempDir(), helper(t, "aid-sleep 30000"), 0)
 	if r.Passed || r.TimedOut || r.Err != "cancelled" {
 		t.Fatalf("got %+v", r)
 	}
 }
 
 func TestRunsFromRoot(t *testing.T) {
-	unixOnly(t)
 	dir := t.TempDir()
-	r := Run(context.Background(), dir, "pwd -P", 0)
-	want, _ := filepath.EvalSymlinks(dir)
-	if strings.TrimSpace(r.Output) != want {
-		t.Fatalf("pwd %q want %q", r.Output, want)
+	r := Run(context.Background(), dir, helper(t, "aid-pwd"), 0)
+	got, err := os.Stat(strings.TrimSpace(r.Output))
+	if err != nil {
+		t.Fatalf("pwd %q: %v (%+v)", r.Output, err, r)
+	}
+	want, err := os.Stat(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !os.SameFile(got, want) {
+		t.Fatalf("pwd %q, want %q", r.Output, dir)
 	}
 }
 
 func TestStdinIsClosed(t *testing.T) {
-	unixOnly(t)
 	start := time.Now()
-	r := run(t, "cat", 5*time.Second)
+	r := run(t, helper(t, "aid-cat"), 5*time.Second)
 	if !r.Passed || r.Output != "" || time.Since(start) > 2*time.Second {
-		t.Fatalf("cat waited on stdin: %+v", r)
+		t.Fatalf("the check waited on stdin: %+v", r)
 	}
 }
 
 func TestCapturesStdoutAndStderr(t *testing.T) {
-	unixOnly(t)
-	r := run(t, "echo out; echo err >&2", 0)
+	r := run(t, helper(t, "aid-out-err"), 0)
 	if !strings.Contains(r.Output, "out") || !strings.Contains(r.Output, "err") {
 		t.Fatalf("output %q", r.Output)
 	}
 }
 
 func TestOutputKeepsTheTail(t *testing.T) {
-	unixOnly(t)
-	r := run(t, "i=0; while [ $i -lt 20000 ]; do echo line$i; i=$((i+1)); done; echo LAST", 0)
+	r := run(t, helper(t, "aid-lines 20000"), 0)
 	if !strings.HasPrefix(r.Output, "[… ") || !strings.Contains(r.Output, "truncated") || !strings.HasSuffix(r.Output, "LAST\n") {
-		t.Fatalf("head %q tail %q", r.Output[:40], r.Output[len(r.Output)-20:])
+		t.Fatalf("head %q tail %q", r.Output[:min(40, len(r.Output))], r.Output[max(0, len(r.Output)-20):])
 	}
 	body := r.Output[strings.Index(r.Output, "\n")+1:]
 	if len(body) != outputLimit {
@@ -117,30 +127,34 @@ func TestOutputKeepsTheTail(t *testing.T) {
 }
 
 func TestRunAllContinuesAfterFailure(t *testing.T) {
-	rs := RunAll(context.Background(), t.TempDir(), []string{"exit 0", "exit 1", "exit 0"}, 0)
-	if len(rs) != 3 || !rs[0].Passed || rs[1].Passed || !rs[2].Passed || rs[1].Command != "exit 1" {
+	failing := helper(t, "aid-exit 1")
+	rs := RunAll(context.Background(), t.TempDir(), []string{helper(t, "aid-exit 0"), failing, helper(t, "aid-exit 0")}, 0)
+	if len(rs) != 3 || !rs[0].Passed || rs[1].Passed || !rs[2].Passed || rs[1].Command != failing {
 		t.Fatalf("got %+v", rs)
 	}
 }
 
+// A check that passes leaves nothing running: the background loop it started
+// is killed with the group or job once the check ends.
 func TestPassingCheckLeavesNoProcesses(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("unix shell")
-	}
 	marker := filepath.Join(t.TempDir(), "alive")
-	// The background loop writes the marker every 20ms for as long as it
-	// lives. The check itself only exits once the loop has written it, so the
-	// loop is provably running when the check passes.
-	cmd := "(while :; do touch " + marker + "; sleep 0.02; done) >/dev/null 2>&1 & " +
-		"i=0; while [ ! -e " + marker + " ] && [ $i -lt 200 ]; do sleep 0.01; i=$((i+1)); done; exit 0"
-	if r := Run(context.Background(), t.TempDir(), cmd, 5*time.Second); !r.Passed {
+	// The loop writes the marker every 20ms for as long as it lives. The
+	// check only exits once the loop has written it, so the loop is provably
+	// running when the check passes.
+	if r := Run(context.Background(), t.TempDir(), helper(t, "aid-background "+quoted(marker)), 10*time.Second); !r.Passed {
 		t.Fatalf("check failed: %+v", r)
 	}
 	if _, err := os.Stat(marker); err != nil {
 		t.Fatal("the background loop never ran, so this test would prove nothing")
 	}
-	os.Remove(marker)
-	time.Sleep(200 * time.Millisecond)
+	// Windows may refuse the remove for a moment while the dying loop still
+	// has the file open.
+	for deadline := time.Now().Add(2 * time.Second); os.Remove(marker) != nil; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatal("the marker can't be removed: a process is still writing it")
+		}
+	}
+	time.Sleep(500 * time.Millisecond)
 	if _, err := os.Stat(marker); err == nil {
 		t.Fatal("a process the passing check started is still running")
 	}
