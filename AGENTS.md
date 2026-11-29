@@ -4,7 +4,17 @@ Runtime-neutral. `CLAUDE.md` imports this file, so keep a single copy.
 
 ## What this is
 
-A plugin of **skills** (`skills/aid-*/SKILL.md`) and **agents** (`agents/aid-*.md`) published unmodified to Claude Code, Codex, and OpenCode, plus per-harness guardrails (`harness/claude/hooks.json`, which runs `aid guard <name>` from `internal/guard/`). The design is in `docs/PRDs/AiDevelopment-PRD.md`. **Read it before changing behaviour.** It follows its own contract (`skills/aid-prd/SKILL.md`): propose edits to it as change fragments and wait for the user's approval.
+A plugin of **skills** (`skills/aid-*/SKILL.md`) and **agents** (`agents/aid-*.md`) published unmodified to Claude Code, Codex, and OpenCode, plus per-harness guardrails (`harness/claude/hooks.json`, which runs `aid guard <name>` from `internal/guard/`). The design is in the PRD below. It follows its own contract (`skills/aid-prd/SKILL.md`): propose edits to it as change fragments and wait for the user's approval.
+
+## PRDs
+
+The PRDs define how this project behaves. Find the one that governs your work in this table and read it before you change behaviour.
+
+| PRD | Covers | Code | Status |
+|---|---|---|---|
+| [AI Development Workflow](docs/PRDs/AiDevelopment-PRD.md) | A judgement-first development workflow of skills and agents, built around three optional loops (Think, Make, Learn) and living, user-owned PRDs, shipped from one source to Claude Code, Codex, and OpenCode. | `skills`, `agents`, `scripts`, `config`, `harness`, `cmd`, `internal`, `tools`, `go.mod`, `index.js`, `.claude-plugin`, `.codex-plugin`, `.opencode-plugin` | draft |
+
+**The written PRD rules.** Any change to a PRD, and any difference between a PRD and the code, the request, or your own plan, goes to the user for a ruling before you act on it. Never settle it yourself, in the code or in the document.
 
 ## Sources vs generated
 
