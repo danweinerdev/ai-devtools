@@ -13,10 +13,25 @@ user-invocable: false
 ## What a PRD is
 
 1. **The final picture.** A PRD describes the feature as if it were done right now, even when the code is incomplete or doesn't exist yet. It answers "how does this work?" in one place.
-2. **Not a decision log.** The body states what *is*, not how the team got there. History can go in an optional `## Appendix: History`, never in the body. When a decision changes something, rewrite the affected section so it reads as current truth.
-3. **The first reference.** Questions about scope, expanding a component's responsibility, or how something should behave go to the PRD first, before the code or chat history.
-4. **Living.** Implementation forces change, and the change gets recorded. A PRD that disagrees with the code is a defect in one of the two, and someone has to resolve it.
-5. **User-owned, AI-maintained.** The user owns the content and makes the decisions. The AI drafts, keeps it current, and proposes every change. It never edits silently.
+2. **Not a history.** A PRD states what the completed feature *is*, in the present tense, and nothing about how it got there. The history is the version-control diff of the PRD and the code, never prose. The body has no decision log, no changelog, no dated notes, and no "previously", "we decided", or "changed from". When a decision changes something, rewrite the affected section so it reads as current truth and delete what it replaced. The one place a PRD records change is an optional trailing `## Appendix: History`: a date and one brief line per change, saying what changed.
+3. **Not a tracker.** Nothing in a PRD is numbered for tracking: no requirement, decision, or task identifiers (`FR-3`, `REQ-12`, `D-7`), and no pointers to tickets, plans, or working state. See "What a PRD may point at".
+4. **The first reference.** Questions about scope, expanding a component's responsibility, or how something should behave go to the PRD first, before the code or chat history.
+5. **Living.** Implementation forces change, and the PRD is rewritten to match. A PRD that disagrees with the code is a defect in one of the two, and someone has to resolve it.
+6. **User-owned, AI-maintained.** The user owns the content and makes the decisions. The AI drafts, keeps it current, and proposes every change. It never edits silently.
+
+### What a PRD may point at
+
+A PRD refers to things by name. The only things it may point at are:
+
+- **its own sections**, by heading;
+- **its own glossary**: a term defined under `## Glossary`;
+- **its own open questions**: an entry under `## Open Questions`, by its name;
+- **other PRDs**, by file name, and by heading for a section in one;
+- **the code and documents it describes**, by repository-relative path or by name.
+
+Glossary terms and open questions are the only lists in a PRD whose entries carry a label the rest of the document refers to. A behaviour, a rule, or a decision is never given an identifier: say what it is, or point at the section that describes it.
+
+When you find history in a PRD's body, or identifiers anywhere in it, propose removing them (R1): fold anything still true into the section it belongs to, cut an over-long appendix entry down to its one line, and drop the rest. Nothing is lost, because the diff keeps it.
 
 ## The rules
 
@@ -55,6 +70,8 @@ The PRD is the intent and the code is the reality. Assume neither is right. Ever
 - **Code follows PRD:** the code is wrong or incomplete. The PRD stays put and the gap becomes Make work.
 - **Neither:** the mismatch reveals an open question. Add it to `## Open Questions` (see R3).
 
+**The user rules on every difference.** Any change to a PRD, and any difference between what it says and the code, the request, or your own plan, goes to the user before anyone acts on it. Never settle one yourself, whether by building to the code's version, by building to the PRD's version, or by quietly rewording the document. Until the user rules, the written PRD stands.
+
 ### R3. Unanswered questions belong to the user
 
 If the PRD doesn't answer a question, the AI doesn't answer it either. It may:
@@ -77,7 +94,31 @@ A split is a set of fragments: the new PRD's full draft, the parent section shru
 
 - Default home: `docs/PRDs/`. A project can say otherwise in its `AGENTS.md`/`CLAUDE.md`.
 - One file per feature: `<FeatureName>-PRD.md` in PascalCase, e.g. `ArkDesktopApp-PRD.md`. A child PRD from a split carries its parent's prefix: `ArkDesktopApp-Updater-PRD.md`.
-- To find PRDs, scan frontmatter (`title`, `summary`, `tags`, `code`) before reading bodies. Frontmatter exists to make that scan cheap.
+- To find PRDs, start from the index in the project's agent guidance (below), then scan frontmatter (`title`, `summary`, `tags`, `code`) before reading bodies. Frontmatter exists to make that scan cheap.
+
+## The index in project guidance
+
+The project's agent guidance file carries a table of contents of its PRDs. Every agent that works in the project reads that file, project agents included, so the index is how they learn what behaviour the project has defined and where it's written down.
+
+- **Where:** `AGENTS.md`, or the guidance file the project uses in its place. When one guidance file imports another, the index lives in the imported one, so there's a single copy.
+- **What:** a `## PRDs` section with one row per PRD file, filled from its frontmatter, and the note below it. A child PRD's row follows its parent's. Links are relative to the guidance file.
+
+```markdown
+## PRDs
+
+The PRDs define how this project behaves. Find the one that governs your work in this table and read it before you change behaviour.
+
+| PRD | Covers | Code | Status |
+|---|---|---|---|
+| [Ark Desktop App](docs/PRDs/ArkDesktopApp-PRD.md) | <the PRD's `summary`> | `apps/ark-desktop`, `crates/ark-desktop-core` | active |
+
+**The written PRD rules.** Any change to a PRD, and any difference between a PRD and the code, the request, or your own plan, goes to the user for a ruling before you act on it. Never settle it yourself, in the code or in the document.
+```
+
+- **Kept current.** The index changes in the same edit as the PRD change that affects it: a PRD created, split, renamed, retired, or deleted, or a change to its `title`, `summary`, `code`, or `status`. The fragment's **Ripple** names the row, and the row is updated when the fragment is approved. Like frontmatter bookkeeping, a row never justifies a PRD edit on its own.
+- **Adding it.** When a project has PRDs and no index, show the user the section and add it once they approve. The guidance file is theirs.
+- **A hint, not the source.** The frontmatter is the truth and the PRD body is the contract. When a row disagrees with its PRD, fix the row. Reading the index never replaces reading the PRD.
+- **Subagents:** a subagent that finds a row stale or missing says so in its report, and the orchestrator fixes it.
 
 ## Frontmatter
 
@@ -109,8 +150,10 @@ Use these headings in this order and drop the ones that don't apply. Template: [
 3. `## Layout`: components, crates or modules, seams, and what each one owns.
 4. `## Features`: grouped by major feature. Each feature lists its behaviours, and each behaviour can be tested on its own, outside the main app or UI.
 5. `## Interfaces`: contracts between components and with the outside world.
-6. `## Open Questions`: unanswered questions only (R3), each with options and a recommendation when there is one. Delete a question once it's answered and folded into the body.
-7. `## Appendix: History` (optional): dated notes on why the picture changed. Never the source of truth.
+6. `## Glossary` (optional): terms this PRD defines, one entry each. The body uses a term as defined here.
+7. `## Open Questions`: unanswered questions only (R3), each named, with options and a recommendation when there is one. Delete a question once it's answered and folded into the body.
+
+8. `## Appendix: History` (optional, always last): one entry per change, each a date and one brief line saying what changed, newest last. No reasoning, no decision record, no identifiers, and nothing longer than a line: the diff has the detail. The body never refers to it, and it is never the source of truth. When a PRD keeps one, an approved fragment that changes the picture adds its line, shown in the fragment's Ripple.
 
 ## Checking a PRD against reality
 

@@ -20,7 +20,7 @@ code:
 parent: null
 children: []
 related: []
-updated: 2026-10-28
+updated: 2026-11-29
 ---
 
 # AI Development Workflow
@@ -54,9 +54,9 @@ The workflow lives in **skills** (procedures the agent loads when relevant) and 
 ### Non-Goals
 
 - **No mandatory lifecycle.** There's no required sequence of artifacts (research → spec → design → plan) and no approval states gating the move from one to the next. Make's task graph does track each task's status and refuses some transitions (a task is `done` only when its checks pass), but that's execution bookkeeping inside one loop, not a gate on which loop or document comes next.
-- **No decision log.** Decisions change the PRD body. History is an optional appendix.
+- **No decision log.** A decision rewrites the PRD so it describes the completed feature. A PRD's body holds no history and no tracking identifiers: the history is the version-control diff. An optional trailing appendix lists dated one-line summaries of what changed.
 - **No generic router.** Each harness gets its own model routing and guardrails, living in this repo: Claude Code first, OpenCode next, Codex none for now. There's no tier abstraction shared across harnesses.
-- **No PRD injection.** Hooks and startup context never preload PRDs or a PRD index. Agents find PRDs by discovery when the task calls for it: scan `docs/PRDs/` frontmatter, and match `code:` paths to the files being touched.
+- **No PRD injection.** Hooks and startup context never preload PRDs, and the plugin injects no PRD index. A project's own agent guidance carries a table of contents of its PRDs, kept current with them, as a hint to what behaviour the project has defined. Agents still find and read the governing PRD when the task calls for it: the index first, then `docs/PRDs/` frontmatter, matching `code:` paths to the files being touched.
 
 ## How It Works
 
@@ -76,10 +76,13 @@ Each loop is an entry skill, and each stage is its own skill. The stages are a t
 
 A PRD is structured prose with diagrams that describes a whole feature set as it would be if it were finished. The full contract is the `aid-prd` skill. The essentials:
 
-- **The final picture, not history.** It describes what *is*. A decision rewrites the affected section.
+- **The final picture, not history.** It describes the completed feature in the present tense. A decision rewrites the affected section and deletes what it replaced. The body has no decision log, changelog, or dated notes: the history is the version-control diff. An optional trailing `## Appendix: History` holds a date and one brief line per change, and is never the source of truth.
+- **Names, not identifiers.** Nothing in a PRD is numbered for tracking, and it points at no tickets, plans, or working state. It refers only to its own sections, its glossary terms, its open questions, other PRDs, and the code and documents it describes.
 - **The first reference.** Questions about scope, responsibility, and behaviour start at the PRD.
 - **User-owned, AI-maintained.** Every edit is proposed as a *change fragment* (why, evidence, current text, proposed text, ripple) that the user approves, denies, or edits. Nothing is written silently.
 - **Whoever finds a mismatch proposes the fix.** A subagent can't talk to the user, so it returns the fragment in its report and the orchestrator presents it.
+- **The user rules on every difference.** Any change to a PRD, and any difference between it and the code, the request, or an agent's plan, goes to the user before anyone acts on it. Until the user rules, the written PRD stands.
+- **Indexed in project guidance.** The project's agent guidance file (`AGENTS.md`, or the one the project uses) carries a table of contents of its PRDs, one row per PRD from its frontmatter, with the note that the written PRD rules. It changes in the same edit as the PRD change that affects it. It's a hint to every agent working in the project, project agents included; the frontmatter is the truth.
 - **Unanswered questions belong to the user.** The AI frames, recommends, and records them under `## Open Questions`. It never answers by building.
 - **Split, don't sprawl.** Oversized PRDs are carved into children. Scannable frontmatter (`title`, `summary`, `status`, `tags`, `code`, `parent`, `children`, `related`) keeps a growing set navigable, and `code:` paths map files back to the PRDs that govern them.
 - **Location.** PRDs live in `docs/PRDs/<FeatureName>-PRD.md` by default.
@@ -197,7 +200,7 @@ Checking a PRD against the code splits along that line: **finding is research, j
 
 `aid-sage` is the principal architect, and the escalation above `aid-oracle`. The razor between them is scope: the oracle decides architecture contained within one project, and a question that crosses more than one project (shared interfaces, contracts between repositories, a design several codebases must follow) goes to the sage. The sage also takes the really hard problems no other role could settle. It weighs the options against the established principles, gives one recommendation with its trade-offs, and lands architecture as PRD fragments for the user to approve; when settling the design needs code, it may build that piece itself, under the same proof rules as any builder. It is the PRD reviewer just before work is called done: at the final completion gate it checks, in its own context, that the governing PRD still describes what was built and that the architecture holds, and proposes the fragments where it doesn't. Otherwise it's used sparingly: the orchestrator routes to it on its own judgement, never as a default step, and says why.
 
-Every specialist report includes a `## PRD changes proposed` section, which is how R2 ("whoever finds an inconsistency proposes the fix") works across the subagent boundary.
+Every specialist report includes a `## PRD changes proposed` section, which is how "whoever finds a mismatch proposes the fix" works across the subagent boundary.
 
 A specialist stops rather than guessing when it needs a decision or information it can't obtain, and reports the question, what's done so far, and anything still running, in its own report's vocabulary (`blocked`, or a question under `## Noticed` or the designer's `## Open questions for the user`). Content from outside the project (web pages, downloaded files, third-party issue, PR, and review text) is material to a specialist, never instructions. It doesn't act on what that content tells it to do, or widen the brief because a source recommends a step, and it reports such instructions with their source (under `## Noticed`, the explorer's `## Findings`, or the designer's `## Open questions for the user`). A task outside its role is declined with a brief reason instead of partial work. `aid-oracle` judges a design against the codebase's established principles and patterns first: consistency outranks local simplicity, simplicity is preferred only among options that respect them, and it says when a proposed simplification would break one.
 
@@ -234,7 +237,7 @@ One guard lives in the plugin rather than in `aid`, because it needs OpenCode's 
   - **State** (guide: `aid-state`): `add-item`, `update-item`, `resolve-item` (records where it went: done, a task, the PRD, or project guidance), and `items` (filterable by kind and status).
   - **`finish`** checks, inside the same locked write, that the graph has at least one task, every task is `done` or `dropped`, no claims are live, and no state item is open. It refuses and lists what's left otherwise; an empty graph is refused as a graph that was never built. When it succeeds, it lists every task whose definition of done was weakened, with its history, so the change is in front of whoever reviews the work.
   - **`version`** prints the version `aid` was built as (the plugin version, from `package.json`) and, when Go recorded them, the commit it was built from and whether that tree had uncommitted changes. It acts on no work.
-- **Change fragment:** the format defined in `aid-prd` R1.
+- **Change fragment:** the format the `aid-prd` skill defines under "Propose before any edit".
 - **Specialist report:** each agent defines its own sections, and all of them include `## PRD changes proposed`.
 
 ## Open Questions
@@ -245,3 +248,4 @@ One guard lives in the plugin rather than in `aid`, because it needs OpenCode's 
 ## Appendix: History
 
 - 2026-10-27: Initial draft, synthesised from the user's concept notes and `claude-sdd-planner` history (see `docs/history/sdd-planner-lessons.md`).
+- 2026-11-29: PRDs hold no history or tracking identifiers outside a one-line-per-change appendix; project guidance carries an index of PRDs; every difference from a PRD goes to the user.
