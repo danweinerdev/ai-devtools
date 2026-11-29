@@ -36,7 +36,7 @@ These stages are a toolbox, not a map. Pick the one the situation calls for, ski
 
 These hold in every stage.
 
-1. **The PRD comes first.** Find and read the relevant PRD before anything else (discovery: `docs/PRDs/` frontmatter and `code:` paths). If there isn't one, say so. Creating one is a Choose outcome, not an assumption.
+1. **The PRD comes first.** Find and read the relevant PRD before anything else (discovery: the index in project guidance, then `docs/PRDs/` frontmatter and `code:` paths). If there isn't one, say so. Creating one is a Choose outcome, not an assumption.
 2. **Facts carry evidence.** Every factual claim names its source: file:line, a command and its output, a doc and section, a URL with an as-of date. Recalled knowledge is labelled as recalled.
 3. **Rank the evidence.** Running code and tests beat code reading, which beats docs, which beat plans, which beat memory. When sources conflict, the conflict is itself a finding.
 4. **Absence needs a search trail.** "X doesn't exist" means you list what you searched, where, and how. One empty grep proves nothing.

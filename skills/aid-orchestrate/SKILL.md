@@ -20,7 +20,7 @@ You are the orchestrator. You own judgement, integration, and the conversation w
 
 ## Finding the PRD
 
-PRDs are found by discovery, never preloaded. When the work touches a feature, scan the frontmatter of `docs/PRDs/*.md` and match `code:` paths against the files in play. Read the governing PRD before deciding scope or behaviour; it's the first reference.
+PRDs are found by discovery, and their bodies are never preloaded. The project's agent guidance carries an index of them (aid-prd, "The index in project guidance"): start there. It's a hint, and the frontmatter is the truth, so where there's no index or it looks stale, scan the frontmatter of `docs/PRDs/*.md`. Match `code:` paths against the files in play. Read the governing PRD before deciding scope or behaviour; it's the first reference. A difference between the PRD and the code, the request, or the plan is the user's to rule on (aid-prd R2).
 
 ## Moving between loops
 

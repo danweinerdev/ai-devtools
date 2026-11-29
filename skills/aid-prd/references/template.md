@@ -54,10 +54,14 @@ flowchart LR
 
 <Contracts between components and with the outside world: APIs, file formats, events, CLI surfaces.>
 
+## Glossary
+
+- **<Term>**: <what it means in this PRD. Optional section.>
+
 ## Open Questions
 
 - **<Question>**: <context>. Options: <a> / <b>. Recommendation: <a, because ...>.
 
 ## Appendix: History
 
-- <YYYY-MM-DD>: <what changed in the picture and why. Optional.>
+- <YYYY-MM-DD>: <one brief line saying what changed. Optional section.>
