@@ -1,6 +1,6 @@
 ---
 name: aid-learn-curate
-description: The Curate and check stage of the Learn loop, loaded by aid-learn and not an entry point. Audits PRDs against the code and keeps the PRD set honest and scannable: inventory, drift classification, link and status hygiene, split and merge candidates, and open questions that have quietly been answered.
+description: "The Curate and check stage of the Learn loop, loaded by aid-learn and not an entry point. Audits PRDs against the code and keeps the PRD set honest and scannable: inventory, drift classification, link and status hygiene, split and merge candidates, and open questions that have quietly been answered."
 user-invocable: false
 ---
 

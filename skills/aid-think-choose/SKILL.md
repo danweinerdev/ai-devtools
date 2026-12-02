@@ -1,6 +1,6 @@
 ---
 name: aid-think-choose
-description: The Choose stage of the Think loop, loaded by aid-think and not an entry point. Turns the user's answers into durable truth: restates each decision, checks it against the open conflicts, and writes it into the PRD as a change fragment, with anything left open recorded under Open Questions.
+description: "The Choose stage of the Think loop, loaded by aid-think and not an entry point. Turns the user's answers into durable truth: restates each decision, checks it against the open conflicts, and writes it into the PRD as a change fragment, with anything left open recorded under Open Questions."
 user-invocable: false
 ---
 

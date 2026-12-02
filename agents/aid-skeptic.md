@@ -1,6 +1,6 @@
 ---
 name: aid-skeptic
-description: Read-only adversarial reviewer. It gets the diff, or the PRD alone, and assumes the change is broken: it hunts the concrete failure scenarios intent-aware reviewers forgive, and the PRD's contradictions, in its own context. Use it at review gates for fresh eyes, or when a PRD is being challenged.
+description: "Read-only adversarial reviewer. It gets the diff, or the PRD alone, and assumes the change is broken: it hunts the concrete failure scenarios intent-aware reviewers forgive, and the PRD's contradictions, in its own context. Use it at review gates for fresh eyes, or when a PRD is being challenged."
 loop: make
 model: sonnet
 effort: high

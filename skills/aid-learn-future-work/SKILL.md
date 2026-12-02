@@ -1,6 +1,6 @@
 ---
 name: aid-learn-future-work
-description: The Future work stage of the Learn loop, loaded by aid-learn and not an entry point. Makes sure follow-ups never float: every deferred item, follow-up finding, and "later" idea ends up in exactly one durable place, either the PRD gap, an open question, or the project's guidance.
+description: "The Future work stage of the Learn loop, loaded by aid-learn and not an entry point. Makes sure follow-ups never float: every deferred item, follow-up finding, and \"later\" idea ends up in exactly one durable place, either the PRD gap, an open question, or the project's guidance."
 user-invocable: false
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: aid-make-verify
-description: The Verify stage of the Make loop, loaded by aid-make and not an entry point. Proves a task with captured evidence: while iterating it validates only what the change needs, and a task is marked done only when the task tool has run its checks and they pass. Covers red-first proof and triage, and never editing a contract test's assertion to make it pass.
+description: "The Verify stage of the Make loop, loaded by aid-make and not an entry point. Proves a task with captured evidence: while iterating it validates only what the change needs, and a task is marked done only when the task tool has run its checks and they pass. Covers red-first proof and triage, and never editing a contract test's assertion to make it pass."
 user-invocable: false
 ---
 

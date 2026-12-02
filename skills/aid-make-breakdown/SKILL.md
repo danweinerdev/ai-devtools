@@ -1,6 +1,6 @@
 ---
 name: aid-make-breakdown
-description: The Breakdown stage of the Make loop, loaded by aid-make and not an entry point. Maps the path from the current code to what the PRD describes, in three steps: the gap, a strategy the user chooses, and a plan whose every step ends in a measurable result. The user reviews it as text; the orchestrator then builds the task graph from it, task by task.
+description: "The Breakdown stage of the Make loop, loaded by aid-make and not an entry point. Maps the path from the current code to what the PRD describes, in three steps: the gap, a strategy the user chooses, and a plan whose every step ends in a measurable result. The user reviews it as text; the orchestrator then builds the task graph from it, task by task."
 user-invocable: false
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: aid-learn-history
-description: The History stage of the Learn loop, loaded by aid-learn and not an entry point. Closes out a piece of Make work before the rebuild drops its working state: walks every open state item with the user one at a time, resolves each to its durable home, runs the finish check, and summarises what was learned.
+description: "The History stage of the Learn loop, loaded by aid-learn and not an entry point. Closes out a piece of Make work before the rebuild drops its working state: walks every open state item with the user one at a time, resolves each to its durable home, runs the finish check, and summarises what was learned."
 user-invocable: false
 ---
 

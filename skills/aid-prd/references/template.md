@@ -1,6 +1,6 @@
 ---
 title: <Feature Name>
-summary: <One or two lines: what this feature is and who it serves.>
+summary: "<One or two lines: what this feature is and who it serves.>"
 status: draft
 tags: []
 code: []
