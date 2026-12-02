@@ -13,13 +13,16 @@ build:
 check: lint test-go test-opencode test-release
 	@go run ./tools/plugin-compiler --check
 
-# Go lint: formatting and staticcheck, pinned and run through go run so
-# nothing needs installing. CI also runs actionlint.
+# Lint: Go formatting and staticcheck, pinned and run through go run so
+# nothing needs installing, and every tracked YAML file and markdown
+# frontmatter parsed as standard YAML (tools/yaml-check). CI also runs
+# actionlint.
 STATICCHECK = honnef.co/go/tools/cmd/staticcheck@v0.8.2
 
 lint:
 	@test -z "$$(gofmt -l cmd internal tools)" || { echo "gofmt: unformatted files:"; gofmt -l cmd internal tools; exit 1; }
 	@go run $(STATICCHECK) ./...
+	@go run ./tools/yaml-check
 
 # Go tooling: vet and unit tests (the plugin compiler, the aid tool, and its
 # Claude guardrail hooks, including a smoke run of the wired hooks.json). The
