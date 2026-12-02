@@ -55,3 +55,11 @@ Version lives in `package.json`, `.claude-plugin/plugin.json`, and `.codex-plugi
 5. commits the manifests and any regenerated artifacts as `vX.Y.Z` and creates the annotated tag `vX.Y.Z`. It never pushes.
 
 Its tests run in throwaway git repositories (`make test-release`, part of `make check`, and Linux-only in CI); that is the only safe place to exercise the flow, because running `bump-version.py` in this checkout commits and tags. Both need `python3`.
+
+**Releasing from GitHub.** `main` takes changes only through pull requests, merged by rebase or squash, so a release is a PR too:
+
+1. Run the `release` workflow (`.github/workflows/release.yml`) on `main`, choosing `patch`, `minor`, or `major`. It runs `bump-version.py` unchanged, pushes only the `vX.Y.Z` commit to `release/vX.Y.Z`, and opens a PR, so the full CI matrix runs on it.
+2. Merge the PR.
+3. The `tag` workflow (`.github/workflows/tag.yml`) runs on every push to `main`. When the manifests' version has no tag yet, it tags the commit that last changed `package.json`'s version, which is the release as it landed, since a rebase or squash merge gives the commit a new SHA. Otherwise it does nothing.
+
+Both workflows push through the release GitHub App, because a PR opened with `GITHUB_TOKEN` doesn't trigger CI. The App needs repository permissions Contents and Pull requests (read and write), and is installed on this repository only. The repository carries its client ID in the variable `RELEASE_APP_CLIENT_ID`, its slug in `RELEASE_APP_SLUG`, and a private key in the secret `RELEASE_APP_PRIVATE_KEY`. A bump made locally with `make bump-*` still works: push its commit on a branch and open the PR yourself, but don't push its tag, which points at a commit the merge replaces.
