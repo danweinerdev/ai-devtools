@@ -20,7 +20,7 @@ code:
 parent: null
 children: []
 related: []
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 # AI Development Workflow
@@ -150,6 +150,7 @@ Make closes with a **rebuild** once the changes are complete. Building leaves a 
 | Agents | `agents/aid-*.md` | The roster. Claude-native frontmatter (including `model`) plus the neutral keys `loop`, `readOnly`, `capabilities`, `primary`. |
 | Harness config | `config/harness.json` | The name prefix, plus per-harness mappings: OpenCode `mode` and permissions, Codex sandbox. |
 | Generator | `tools/plugin-compiler/` | A Go tool: validation, the manifests, and per-harness agent files. `--check` is the drift gate. The repo's tooling is Go. The only JavaScript is the OpenCode plugin (`index.js` and `.opencode-plugin/`), because OpenCode plugins must be; its tests use Node's built-in runner with no dependencies. |
+| YAML check | `tools/yaml-check/` | A Go tool that parses every tracked YAML file and markdown frontmatter as standard YAML and reports each failure as file:line. Part of `make check` and CI. |
 | Task tool | `cmd/aid/`, `internal/` | The `aid` Go binary: the `tasks.json` and `state.json` schemas, validation, the write lock, running tasks' checks in batch, and the finish check. Installed with `go install github.com/danweinerdev/ai-devtools/cmd/aid@latest` (or `make install-aid` from a checkout); release downloads fetched on first use are planned. `make check` runs its tests. |
 | Go module | `go.mod` | `github.com/danweinerdev/ai-devtools`, the public repository. One module for the `aid` binary and the repo's tools, so they share `internal/` code and one `go test ./...`. Requires Go 1.26.10. |
 | Registries | `skills-manifest.json`, `agents-manifest.json` | Generated, harness-neutral indexes read by the OpenCode entry and the guards. |
@@ -170,6 +171,7 @@ One source, three harnesses, and no prose transformation.
 - **Globally unique names:** skills and agents carry the `aid-` prefix everywhere, because Codex and OpenCode share one global namespace. In Claude Code they also appear under the plugin namespace (`ai-development:aid-think`).
 - **Agents generated from one definition:** Claude Code reads `agents/*.md` directly. The build emits OpenCode markdown agents (`mode: subagent`, or `primary` for the orchestrator, which is generated from the `aid-orchestrate` skill; read-only maps to `permission.edit: deny`) and Codex role TOML (`developer_instructions`; read-only maps to `sandbox_mode = "read-only"`).
 - **Drift gate:** `make check` fails when frontmatter is invalid, when an `aid-*` reference names a skill or agent that doesn't exist, or when generated files differ from a fresh build.
+- **Strict YAML:** every tracked `.yml` and `.yaml` file, and the frontmatter of every tracked markdown file that has one, parses as standard YAML, and `make check` and CI fail on any that doesn't, naming the file and line. The generator reads skill and agent frontmatter through its own smaller subset, but a file must satisfy both, because other harnesses load skill frontmatter with their own YAML parsers. A value containing `: ` is quoted.
 - **Models are native to each harness:** Claude agents carry `model:` and optionally `effort:` in frontmatter, OpenCode agents take their model and variant from `aid.json`'s `agents` map (inheriting the session model when unmapped), and Codex agents inherit the session model.
 
 ### Orchestration
