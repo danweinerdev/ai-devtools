@@ -1,0 +1,72 @@
+# Tags a release once it has landed on main. When the version in the manifests
+# has no vX.Y.Z tag yet, the commit that last changed package.json's version is
+# tagged: the merged release commit, whatever SHA rebase or squash gave it, even
+# if later commits landed before this ran. A version that's already tagged is
+# left alone, so every other push to main is a no-op.
+#
+# The annotated tag is created through the API with the release GitHub App
+# (variable RELEASE_APP_CLIENT_ID, secret RELEASE_APP_PRIVATE_KEY), so the App
+# is the tagger and a tag-triggered workflow added later would run.
+name: tag
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The three manifests move together (AGENTS.md, Versioning); a
+      # disagreement means something other than bump-version.py moved one.
+      - name: Find the untagged release
+        id: find
+        run: |
+          version=$(jq -r .version package.json)
+          for f in .claude-plugin/plugin.json .codex-plugin/plugin.json; do
+            other=$(jq -r .version "$f")
+            [ "$other" = "$version" ] || { echo "$f is at $other but package.json is at $version"; exit 1; }
+          done
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag already exists; nothing to tag"
+            exit 0
+          fi
+          sha=$(git log -1 --format=%H -G'"version"' -- package.json)
+          [ "$(git show "$sha:package.json" | jq -r .version)" = "$version" ] || { echo "can't find the commit that set $version"; exit 1; }
+          echo "tagging $sha as $tag: $(git log -1 --format=%s "$sha")"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/create-github-app-token@v3
+        if: steps.find.outputs.tag != ''
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Create the annotated tag
+        if: steps.find.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.find.outputs.tag }}
+          SHA: ${{ steps.find.outputs.sha }}
+        run: |
+          object=$(gh api "repos/$REPO/git/tags" -f tag="$TAG" -f message="$TAG" -f object="$SHA" -f type=commit --jq .sha)
+          gh api "repos/$REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$object" --silent
+          echo "created $TAG at $SHA"
