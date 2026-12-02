@@ -69,6 +69,12 @@ jobs:
         if: runner.os == 'Linux' && (success() || failure())
         run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 
+      # Every tracked .yml/.yaml file and markdown frontmatter as standard
+      # YAML, which other harnesses' skill loaders read.
+      - name: YAML and frontmatter
+        if: runner.os == 'Linux' && (success() || failure())
+        run: go run ./tools/yaml-check
+
       # The -json run feeds this OS's expected-test list (tools/platform-tests):
       # the step fails when any test fails, and when a test on the list was
       # skipped or never built. The tool prints each package's result, build
