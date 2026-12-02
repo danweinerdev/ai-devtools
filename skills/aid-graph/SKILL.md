@@ -1,6 +1,6 @@
 ---
 name: aid-graph
-description: How to drive the task graph of the aid tool: the tasks.json format, every command with its flags, the --json output, and the usage patterns for building a graph from a breakdown, claiming and completing tasks, splitting and dropping tasks when the plan changes, and re-running every task's checks as one batch. Use it whenever Make work creates, reads, or changes its task graph.
+description: "How to drive the task graph of the aid tool: the tasks.json format, every command with its flags, the --json output, and the usage patterns for building a graph from a breakdown, claiming and completing tasks, splitting and dropping tasks when the plan changes, and re-running every task's checks as one batch. Use it whenever Make work creates, reads, or changes its task graph."
 user-invocable: false
 ---
 

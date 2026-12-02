@@ -1,6 +1,6 @@
 ---
 name: aid-inspector
-description: Read-only reviewer for code quality. It judges the diff as code, knowing no intent: correctness, safety, resources, concurrency, interface contracts, and test quality, carrying the bug-class checklist and hunting weakened proof. Use it at review gates, and on a single risky task's diff before the gate.
+description: "Read-only reviewer for code quality. It judges the diff as code, knowing no intent: correctness, safety, resources, concurrency, interface contracts, and test quality, carrying the bug-class checklist and hunting weakened proof. Use it at review gates, and on a single risky task's diff before the gate."
 loop: make
 model: haiku
 effort: high

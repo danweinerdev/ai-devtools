@@ -1,6 +1,6 @@
 ---
 name: aid-state
-description: How to drive the state record of the aid tool: the notes, follow-ups, deferred findings, and questions that aren't tasks in the graph but must be followed to the end of a piece of Make work. Covers the state.json format, the item kinds, the commands and their flags, when to record an item, how each is resolved to a durable home, and the finish check. Use it whenever something is noticed during Make that isn't a task, and when closing the work out.
+description: "How to drive the state record of the aid tool: the notes, follow-ups, deferred findings, and questions that aren't tasks in the graph but must be followed to the end of a piece of Make work. Covers the state.json format, the item kinds, the commands and their flags, when to record an item, how each is resolved to a durable home, and the finish check. Use it whenever something is noticed during Make that isn't a task, and when closing the work out."
 user-invocable: false
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: aid-think-explore
-description: The Explore stage of the Think loop, loaded by aid-think and not an entry point. Gathers enough evidence-backed facts for an informed conversation: the PRDs in scope, the sources the user names, and the code behind the PRD's code paths, with wide sweeps delegated to aid-explorer. Produces a fact sheet of claims with their evidence.
+description: "The Explore stage of the Think loop, loaded by aid-think and not an entry point. Gathers enough evidence-backed facts for an informed conversation: the PRDs in scope, the sources the user names, and the code behind the PRD's code paths, with wide sweeps delegated to aid-explorer. Produces a fact sheet of claims with their evidence."
 user-invocable: false
 ---
 
