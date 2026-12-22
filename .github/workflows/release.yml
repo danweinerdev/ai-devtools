@@ -1,0 +1,92 @@
+# Cuts a release as a pull request. bump-version.py runs unchanged: the whole
+# gate, the version in all three manifests, make build, the gate again, then the
+# vX.Y.Z commit. Only that commit is pushed, to release/vX.Y.Z, and a PR is
+# opened, so the full CI matrix runs on it before it lands. The tag isn't
+# pushed from here: main merges by rebase or squash, which gives the commit a
+# new SHA, so tag.yml tags the commit that actually landed on main.
+#
+# Pushes and the PR go through the release GitHub App (variable
+# RELEASE_APP_CLIENT_ID, secret RELEASE_APP_PRIVATE_KEY), because a PR opened
+# with GITHUB_TOKEN doesn't trigger CI. The App token is created only after the
+# repository's own code has run, so the gate never runs with a write token.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Which part of the version to bump
+        required: true
+        type: choice
+        options: [patch, minor, major]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      # Full history and tags: bump-version.py refuses a version whose tag
+      # already exists.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # The commit is attributed to the App's bot account. The id is public
+      # and doesn't need a token.
+      - name: Commit identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ vars.RELEASE_APP_SLUG }}
+        run: |
+          test -n "$SLUG" || { echo "set the repository variable RELEASE_APP_SLUG"; exit 1; }
+          id=$(gh api "/users/${SLUG}%5Bbot%5D" --jq .id)
+          git config --global user.name "${SLUG}[bot]"
+          git config --global user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
+
+      - name: Bump, gate and commit
+        env:
+          BUMP: ${{ inputs.bump }}
+        run: |
+          python3 bump-version.py "$BUMP"
+          version=$(jq -r .version package.json)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/create-github-app-token@v3
+        id: app
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+
+      # Only the commit: the tag bump-version.py made stays on the runner.
+      - name: Push release/v${{ env.VERSION }} and open the PR
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          BUMP: ${{ inputs.bump }}
+        run: |
+          branch="release/v$VERSION"
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${branch}"
+          gh pr create --repo "$REPO" --base main --head "$branch" --title "v$VERSION" --body \
+            "The version bump to v$VERSION from \`bump-version.py $BUMP\`, which ran the gate before and after the bump. Once this merges, tag.yml tags the merged commit as \`v$VERSION\`."

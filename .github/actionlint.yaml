@@ -1,0 +1,13 @@
+# actionlint's bundled metadata for actions/create-github-app-token@v3 predates
+# the action's client-id input and still lists app-id as required; v3's
+# action.yml has client-id and deprecates app-id. Only those two messages are
+# ignored, and only in the workflows that use the action.
+paths:
+  .github/workflows/release.yml:
+    ignore:
+      - 'input "client-id" is not defined in action "actions/create-github-app-token@v3"'
+      - 'missing input "app-id" which is required by action "actions/create-github-app-token@v3"'
+  .github/workflows/tag.yml:
+    ignore:
+      - 'input "client-id" is not defined in action "actions/create-github-app-token@v3"'
+      - 'missing input "app-id" which is required by action "actions/create-github-app-token@v3"'
